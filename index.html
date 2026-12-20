@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CockatooMind status · 服务状态</title>
+<meta name="description" content="Live service status of CockatooMind, checked from outside our network every 10 minutes.">
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--up:#1f9d55;--deg:#d98e04;--down:#d64545;--mt:#4a6cf7;--line:#e6e6e3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+.big{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:600}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;background:var(--mute)}
+.up{background:var(--up)}.degraded{background:var(--deg)}.down{background:var(--down)}.maintenance{background:var(--mt)}
+.sub{color:var(--mute);font-size:13px;margin-top:6px}
+.rows{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin-top:6px}.rows div:nth-child(even){text-align:right;font-weight:600}
+.bars{display:flex;gap:2px;height:34px;margin-top:10px}.bars i{flex:1;border-radius:2px;min-width:2px;background:var(--line)}
+.legend{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:4px}
+.pct{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:8px}.pct b{display:block;font-size:20px}
+footer{color:var(--mute);font-size:12px;margin-top:24px}a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<header><h1 data-i18n="title">CockatooMind status</h1><button id="lang" type="button">中文</button></header>
+<section class="card" aria-live="polite">
+  <div class="big"><span class="dot" id="dot"></span><span id="headline">…</span></div>
+  <div class="sub" id="checked"></div>
+</section>
+<section class="card">
+  <div class="rows">
+    <div data-i18n="app">Web app &amp; API</div><div id="r-app">–</div>
+    <div data-i18n="db">Database</div><div id="r-db">–</div>
+    <div data-i18n="jobs">Background jobs (mail, reminders)</div><div id="r-jobs">–</div>
+    <div data-i18n="speed">Response time</div><div id="r-ms">–</div>
+  </div>
+</section>
+<section class="card">
+  <div data-i18n="last24">Last 24 hours</div>
+  <div class="bars" id="bars"></div>
+  <div class="legend"><span data-i18n="ago24">24 h ago</span><span data-i18n="now">now</span></div>
+  <div class="pct"><div><b id="p1">–</b><span data-i18n="d1">24 h</span></div><div><b id="p7">–</b><span data-i18n="d7">7 days</span></div><div><b id="p30">–</b><span data-i18n="d30">30 days</span></div></div>
+</section>
+<footer>
+  <p data-i18n="how">Checked every 10 minutes from GitHub's servers, outside our own network, so this page keeps working even if our servers are down. Customer data is backed up every night, encrypted, to a separate off-site location.</p>
+  <p><a href="https://cockatoomind.com/">cockatoomind.com</a></p>
+</footer>
+</main>
+<script>
+const DATA='https://raw.githubusercontent.com/z1xcvb12/cockatoomind-status/data/';
+const T={en:{title:'CockatooMind status',up:'All systems operational',degraded:'Partly degraded — some features may be slow or unavailable',down:'Service unavailable — we are working on it',maintenance:'Scheduled maintenance',unknown:'Status unknown',app:'Web app & API',db:'Database',jobs:'Background jobs (mail, reminders)',speed:'Response time',last24:'Last 24 hours',ago24:'24 h ago',now:'now',d1:'24 h',d7:'7 days',d30:'30 days',ok:'OK',bad:'Problem',checked:'Last checked',stale:'(the checker itself may be delayed)',
+how:'Checked every 10 minutes from GitHub’s servers, outside our own network, so this page keeps working even if our servers are down. Customer data is backed up every night, encrypted, to a separate off-site location.',lang:'中文'},
+zh:{title:'CockatooMind 服务状态',up:'所有服务正常',degraded:'部分服务异常，个别功能可能变慢或暂时不可用',down:'服务暂时不可用，我们正在处理',maintenance:'计划维护中',unknown:'状态未知',app:'网页和接口',db:'数据库',jobs:'后台任务（邮件、提醒）',speed:'响应时间',last24:'最近 24 小时',ago24:'24 小时前',now:'现在',d1:'24 小时',d7:'7 天',d30:'30 天',ok:'正常',bad:'异常',checked:'最近检查',stale:'（检查程序本身可能有延迟）',
+how:'每 10 分钟从 GitHub 的服务器检查一次，不在我们自己的网络里，所以即使我们的服务器宕机，这个页面也能打开。客户数据每晚加密备份到另一个异地位置。',lang:'English'}};
+let L=(navigator.language||'').toLowerCase().startsWith('zh')?'zh':'en',S=null,H=[];
+const $=id=>document.getElementById(id);
+function pct(sec){const n=Date.now()/1000,r=H.filter(h=>h[0]>n-sec);if(!r.length)return'–';const g=r.filter(h=>h[1]===1||h[1]===3).length;return(Math.floor(g/r.length*1000)/10)+'%'}
+function render(){const t=T[L];document.documentElement.lang=L==='zh'?'zh-CN':'en';document.title=t.title;
+document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t[e.dataset.i18n]);$('lang').textContent=t.lang;
+const st=S?S.state:'unknown';$('dot').className='dot '+st;$('headline').textContent=t[st]||t.unknown;
+if(S){const age=Date.now()/1000-S.t;$('checked').textContent=t.checked+': '+new Date(S.t*1000).toLocaleString(L==='zh'?'zh-CN':'en-AU')+(age>2700?' '+t.stale:'');
+$('r-app').textContent=S.http===200?t.ok:t.bad;$('r-db').textContent=S.db?t.ok:t.bad;$('r-jobs').textContent=S.jobs?t.ok:t.bad;$('r-ms').textContent=S.ms+' ms';}
+const n=Date.now()/1000,b=$('bars');b.innerHTML='';const cls=['down','up','degraded','maintenance'];
+for(let i=47;i>=0;i--){const lo=n-(i+1)*1800,hi=n-i*1800,r=H.filter(h=>h[0]>lo&&h[0]<=hi);const el=document.createElement('i');
+if(r.length){const w=Math.min(...r.map(h=>h[1]===0?0:h[1]===2?1:2));el.className=w===0?'down':w===1?'degraded':'up'}el.title=new Date(hi*1000).toLocaleTimeString();b.appendChild(el)}
+$('p1').textContent=pct(86400);$('p7').textContent=pct(7*86400);$('p30').textContent=pct(30*86400);}
+async function load(){const q='?t='+Date.now();try{S=await (await fetch(DATA+'status.json'+q)).json()}catch(e){}try{H=await (await fetch(DATA+'history.json'+q)).json()}catch(e){}render()}
+$('lang').onclick=()=>{L=L==='zh'?'en':'zh';render()};load();setInterval(load,120000);
+</script>
+</body>
+</html>

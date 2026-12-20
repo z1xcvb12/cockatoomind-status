@@ -1,0 +1,23 @@
+name: probe
+on:
+  schedule: [{ cron: '*/10 * * * *' }]
+  workflow_dispatch: {}
+permissions: { contents: write }
+concurrency: { group: probe, cancel-in-progress: false }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: previous data
+        run: |
+          mkdir -p prev
+          git fetch --depth 1 origin data && git show origin/data:history.json > prev/history.json || echo '[]' > prev/history.json
+      - name: probe
+        run: python3 scripts/probe.py
+      - name: publish data branch (single commit, force)
+        run: |
+          cd out && git init -q -b data && git add . \
+          && git -c user.name=status-probe -c user.email=status-probe@users.noreply.github.com commit -q -m "probe $(date -u +%FT%TZ)" \
+          && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
