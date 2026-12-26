@@ -1,0 +1,11 @@
+{
+ "t": 1798314767,
+ "state": "up",
+ "http": 200,
+ "home_http": 200,
+ "ms": 799,
+ "home_ms": 64,
+ "db": true,
+ "jobs": true,
+ "version": "1.128.8"
+}
